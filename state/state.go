@@ -77,6 +77,11 @@ func RunFrom(player *database.Player, initial consts.StateID) {
 				database.LeaveRoom(roomID, player.ID)
 			}
 			if err1, ok := err.(consts.Error); ok {
+				// 连接已经关闭时，结束这代状态机；继续切换到 Home 会
+				// 反复向已关闭的 socket 写菜单，形成 CPU 热循环。
+				if err1 == consts.ErrorsChanClosed {
+					return
+				}
 				if err1.Exit {
 					stateId = state.Exit(player)
 				}
