@@ -52,8 +52,15 @@ func askForGameType(player *database.Player) (gameType int, err error) {
 		_ = player.WriteError(consts.ErrorsGameTypeInvalid)
 		return 0, consts.ErrorsGameTypeInvalid
 	}
-	// check game type.
-	if _, ok := consts.GameTypes[gameType]; !ok {
+	// 只允许建房菜单中列出的模式（比赛服仅开放皇家德州）。
+	allowed := false
+	for _, id := range consts.GameTypesIds {
+		if id == gameType {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
 		_ = player.WriteError(consts.ErrorsGameTypeInvalid)
 		return 0, consts.ErrorsGameTypeInvalid
 	}

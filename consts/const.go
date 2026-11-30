@@ -22,6 +22,7 @@ const (
 	StateTexasGame
 	StateLiarGame
 	StateUndercoverGame
+	StateRoyalTexasGame
 )
 
 type SkillID int
@@ -60,6 +61,15 @@ const (
 	GameTypeLiar       = 7
 	GameTypeUno        = 8
 	GameTypeUndercover = 9
+	// 比赛服专用：皇家德州（只用 10/J/Q/K/A）
+	GameTypeRoyalTexas = 10
+
+	// 皇家德州比赛服规则
+	RoyalTexasStartAmount = 2000 // 每人起始积分
+	RoyalTexasBigBlind    = 200  // 大盲
+	RoyalTexasSmallBlind  = 100  // 小盲
+	RoyalTexasMinRaise    = 100  // 每次最小加注额
+	RoyalTexasMaxPlayers  = 6    // 20 张牌（2 底牌 + 5 公共牌 + 3 烧牌）最多 6 人
 
 	RobTimeout         = 20 * time.Second
 	PlayTimeout        = 40 * time.Second
@@ -149,16 +159,11 @@ var (
 		GameTypeMahjong:    "大众麻将",
 		GameTypeLiar:       "liar's bar",
 		GameTypeUndercover: "谁是卧底",
+		GameTypeRoyalTexas: "皇家德州扑克(比赛)",
 	}
+	// 比赛服建房只开放皇家德州，其余模式不在菜单中展示。
 	GameTypesIds = []int{
-		GameTypeClassic,
-		GameTypeLaiZi,
-		GameTypeSkill,
-		GameTypeRunFast,
-		GameTypeTexas,
-		GameTypeMahjong,
-		GameTypeLiar,
-		GameTypeUndercover,
+		GameTypeRoyalTexas,
 	}
 	RoomStates = map[int]string{
 		RoomStateWaiting: "Waiting",
@@ -177,6 +182,8 @@ func GameState(roomType int) StateID {
 		return StateMahjongGame
 	case GameTypeTexas:
 		return StateTexasGame
+	case GameTypeRoyalTexas:
+		return StateRoyalTexasGame
 	case GameTypeLiar:
 		return StateLiarGame
 	case GameTypeUndercover:

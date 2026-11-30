@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ratel-online/server/consts"
 	"github.com/ratel-online/server/network"
 )
 
@@ -25,7 +26,8 @@ func TestChatLineFormat(t *testing.T) {
 	waitFor(t, owner, "1.Join")
 	owner.send("2")
 	waitFor(t, owner, "Please select game type")
-	owner.send("1") // 斗地主，等待房间即可聊天
+	// 建房菜单只列出比赛服允许的模式，取第一个即可（只需等待房间来测聊天格式）
+	owner.send(fmt.Sprintf("%d", consts.GameTypesIds[0]))
 	created := waitFor(t, owner, "Create room successful")
 	roomID := "1"
 	if idx := strings.LastIndex(created, "id : "); idx >= 0 {

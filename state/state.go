@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ratel-online/server/state/game/royaltexas"
 	"github.com/ratel-online/server/state/game/texas"
 
 	"github.com/ratel-online/core/log"
@@ -28,6 +29,7 @@ func init() {
 	register(consts.StateTexasGame, &texas.Texas{})
 	register(consts.StateLiarGame, &game.Liar{})
 	register(consts.StateUndercoverGame, &game.Undercover{})
+	register(consts.StateRoyalTexasGame, &royaltexas.RoyalTexas{})
 }
 
 func register(id consts.StateID, state State) {

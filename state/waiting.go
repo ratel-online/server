@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ratel-online/server/state/game/royaltexas"
 	"github.com/ratel-online/server/state/game/texas"
 	"github.com/spf13/cast"
 
@@ -45,6 +46,8 @@ func (s *waiting) Next(player *database.Player) (consts.StateID, error) {
 			return consts.StateLiarGame, nil
 		case consts.GameTypeUndercover:
 			return consts.StateUndercoverGame, nil
+		case consts.GameTypeRoyalTexas:
+			return consts.StateRoyalTexasGame, nil
 		}
 	}
 	return s.Exit(player), nil
@@ -213,6 +216,10 @@ func (s *waiting) ownerCommand(player *database.Player, room *database.Room, seg
 			_ = player.WriteString("谁是卧底游戏至少需要3名玩家！\n")
 			return true, false, nil
 		}
+		if info.Type == consts.GameTypeRoyalTexas && info.Players > consts.RoyalTexasMaxPlayers {
+			_ = player.WriteString(fmt.Sprintf("皇家德州最多 %d 名玩家（只用 10/J/Q/K/A 共 20 张牌）\n", consts.RoyalTexasMaxPlayers))
+			return true, false, nil
+		}
 		if err = startGame(player, room); err != nil {
 			return true, false, err
 		}
@@ -305,6 +312,8 @@ func startGame(player *database.Player, room *database.Room) (err error) {
 		room.Game, err = game.InitLiarGame(room)
 	case consts.GameTypeUndercover:
 		room.Game, err = game.InitUndercoverGame(room)
+	case consts.GameTypeRoyalTexas:
+		room.Game, err = royaltexas.Init(room)
 	}
 	if err != nil {
 		_ = player.WriteError(err)
@@ -365,6 +374,11 @@ func viewRoomPlayers(room *database.Room, currPlayer *database.Player) {
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "ucn:", info.UndercoverNum))
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "bwm:", sprintPropsState(info.BlankWordMode)))
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "ip:", sprintPropsState(info.EnableShowIP)))
+	case consts.GameTypeRoyalTexas:
+		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "pn:", info.MaxPlayers))
+		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "ip:", sprintPropsState(info.EnableShowIP)))
+		buf.WriteString(fmt.Sprintf("rule: 2000 points, BB %d / SB %d, min raise %d, only 10/J/Q/K/A\n",
+			consts.RoyalTexasBigBlind, consts.RoyalTexasSmallBlind, consts.RoyalTexasMinRaise))
 	default:
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "lz:", sprintPropsState(info.EnableLaiZi)))
 		buf.WriteString(fmt.Sprintf("%-5s%-5v, %-5s%-5v\n", "ds:", sprintPropsState(info.EnableDontShuffle), "sk:", sprintPropsState(info.EnableSkill)))

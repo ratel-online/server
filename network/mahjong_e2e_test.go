@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ratel-online/server/consts"
 	"github.com/ratel-online/server/network"
 )
 
@@ -146,6 +147,17 @@ func freePort(t *testing.T) int {
 
 func playMahjong(t *testing.T, players int, aggressive bool) string {
 	t.Helper()
+	// 比赛服建房菜单只开放皇家德州，麻将模式不可创建；非比赛服构建仍会执行这些用例。
+	mahjongAvailable := false
+	for _, id := range consts.GameTypesIds {
+		if id == consts.GameTypeMahjong {
+			mahjongAvailable = true
+			break
+		}
+	}
+	if !mahjongAvailable {
+		t.Skip("比赛服建房菜单仅开放皇家德州，麻将模式不可用")
+	}
 	addr := fmt.Sprintf("127.0.0.1:%d", freePort(t))
 	srv := network.NewTcpServer(addr)
 	go func() { _ = srv.Serve() }()

@@ -53,6 +53,14 @@ var roomPropsSetter = map[string]func(r *Room, v string){
 			r.MaxPlayers = n
 			return
 		}
+		if r.Type == consts.GameTypeRoyalTexas {
+			// 皇家德州牌堆只有 20 张，人数超过 6 会在发公共牌时越界
+			if n < 2 || n > consts.RoyalTexasMaxPlayers {
+				n = consts.RoyalTexasMaxPlayers
+			}
+			r.MaxPlayers = n
+			return
+		}
 		if n < 2 || n > 50 {
 			n = consts.MaxPlayers
 		}
@@ -160,6 +168,10 @@ func CreateRoom(creator int64, t int) *Room {
 		room.MaxPlayers = 6
 		room.UndercoverNum = 1
 		room.BlankWordMode = false
+	case consts.GameTypeRoyalTexas:
+		// 20 张牌（10/J/Q/K/A），最多 6 人：2 底牌 × 6 + 3 烧牌 + 5 公共牌
+		room.MaxPlayers = consts.RoyalTexasMaxPlayers
+		room.EnableLandlord = false
 	}
 	roomPlayers.Set(room.ID, newMemberSet())
 	roomSpectators.Set(room.ID, newMemberSet())
@@ -249,6 +261,13 @@ func getAllowedPropsByGameType(gameType int) map[string]bool {
 		}
 	case consts.GameTypeTexas:
 		// 对于德州扑克，允许设置玩家数量和显示IP
+		return map[string]bool{
+			consts.RoomPropsPlayerNum: true,
+			consts.RoomPropsShowIP:    true,
+			consts.RoomPropsPassword:  true,
+		}
+	case consts.GameTypeRoyalTexas:
+		// 比赛服皇家德州：人数最多 6，规则（盲注/加注/起始积分）固定不可改
 		return map[string]bool{
 			consts.RoomPropsPlayerNum: true,
 			consts.RoomPropsShowIP:    true,
