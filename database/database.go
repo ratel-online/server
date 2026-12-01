@@ -54,7 +54,7 @@ var roomPropsSetter = map[string]func(r *Room, v string){
 			return
 		}
 		if r.Type == consts.GameTypeRoyalTexas {
-			// 皇家德州牌堆只有 20 张，人数超过 6 会在发公共牌时越界
+			// 皇家德州人数上限 6 人，超出范围时回落到上限
 			if n < 2 || n > consts.RoyalTexasMaxPlayers {
 				n = consts.RoyalTexasMaxPlayers
 			}
@@ -169,7 +169,7 @@ func CreateRoom(creator int64, t int) *Room {
 		room.UndercoverNum = 1
 		room.BlankWordMode = false
 	case consts.GameTypeRoyalTexas:
-		// 20 张牌（10/J/Q/K/A），最多 6 人：2 底牌 × 6 + 3 烧牌 + 5 公共牌
+		// 36 张牌（6~A），默认 6 人：6 人共需 2×6 + 3 烧牌 + 5 公共牌 = 20 张
 		room.MaxPlayers = consts.RoyalTexasMaxPlayers
 		room.EnableLandlord = false
 	}

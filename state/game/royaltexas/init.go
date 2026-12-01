@@ -9,14 +9,13 @@ import (
 	"github.com/ratel-online/server/database"
 )
 
-// royalTexasBase 只保留 10/J/Q/K/A（A 的 Key 为 1），共 20 张。
+// royalTexasBase 只保留 6~A（A 的 Key 为 1，6~13 对应 6~K），共 36 张。
 // 不改动核心库的 GetTexasBase，避免影响普通德州模式。
 func royalTexasBase() model.Pokers {
 	base := poker.GetTexasBase()
-	royal := make(model.Pokers, 0, 20)
+	royal := make(model.Pokers, 0, 36)
 	for _, card := range base {
-		switch card.Key {
-		case 1, 10, 11, 12, 13:
+		if card.Key == 1 || (card.Key >= 6 && card.Key <= 13) {
 			royal = append(royal, card)
 		}
 	}
@@ -29,7 +28,7 @@ func checkPlayers(room *database.Room) error {
 		return fmt.Errorf("皇家德州至少需要 2 名玩家，当前 %d 人", n)
 	}
 	if n > consts.RoyalTexasMaxPlayers {
-		return fmt.Errorf("皇家德州最多支持 %d 名玩家（20 张牌），当前 %d 人", consts.RoyalTexasMaxPlayers, n)
+		return fmt.Errorf("皇家德州最多支持 %d 名玩家，当前 %d 人", consts.RoyalTexasMaxPlayers, n)
 	}
 	return nil
 }

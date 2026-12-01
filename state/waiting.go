@@ -217,7 +217,7 @@ func (s *waiting) ownerCommand(player *database.Player, room *database.Room, seg
 			return true, false, nil
 		}
 		if info.Type == consts.GameTypeRoyalTexas && info.Players > consts.RoyalTexasMaxPlayers {
-			_ = player.WriteString(fmt.Sprintf("皇家德州最多 %d 名玩家（只用 10/J/Q/K/A 共 20 张牌）\n", consts.RoyalTexasMaxPlayers))
+			_ = player.WriteString(fmt.Sprintf("皇家德州最多 %d 名玩家（只用 6~A 共 36 张牌）\n", consts.RoyalTexasMaxPlayers))
 			return true, false, nil
 		}
 		if err = startGame(player, room); err != nil {
@@ -377,7 +377,7 @@ func viewRoomPlayers(room *database.Room, currPlayer *database.Player) {
 	case consts.GameTypeRoyalTexas:
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "pn:", info.MaxPlayers))
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "ip:", sprintPropsState(info.EnableShowIP)))
-		buf.WriteString(fmt.Sprintf("rule: 2000 points, BB %d / SB %d, min raise %d, only 10/J/Q/K/A\n",
+		buf.WriteString(fmt.Sprintf("rule: 2000 points, BB %d / SB %d, min raise %d, only 6-A\n",
 			consts.RoyalTexasBigBlind, consts.RoyalTexasSmallBlind, consts.RoyalTexasMinRaise))
 	default:
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "lz:", sprintPropsState(info.EnableLaiZi)))

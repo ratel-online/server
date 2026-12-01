@@ -61,15 +61,15 @@ const (
 	GameTypeLiar       = 7
 	GameTypeUno        = 8
 	GameTypeUndercover = 9
-	// 比赛服专用：皇家德州（只用 10/J/Q/K/A）
+	// 比赛服专用：皇家德州（只用 6~A：6/7/8/9/10/J/Q/K/A）
 	GameTypeRoyalTexas = 10
 
 	// 皇家德州比赛服规则
 	RoyalTexasStartAmount = 2000 // 每人起始积分
 	RoyalTexasBigBlind    = 200  // 大盲
 	RoyalTexasSmallBlind  = 100  // 小盲
-	RoyalTexasMinRaise    = 100  // 每次最小加注额
-	RoyalTexasMaxPlayers  = 6    // 20 张牌（2 底牌 + 5 公共牌 + 3 烧牌）最多 6 人
+	RoyalTexasMinRaise    = 100  // 每次最小加注额（在跟注所需筹码之外再加）
+	RoyalTexasMaxPlayers  = 6    // 人数上限 6 人（36 张牌，6 人共需 2×6+3+5=20 张）
 
 	RobTimeout         = 20 * time.Second
 	PlayTimeout        = 40 * time.Second

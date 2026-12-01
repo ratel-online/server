@@ -10,19 +10,20 @@ import (
 
 func TestRoyalTexasBase(t *testing.T) {
 	base := royalTexasBase()
-	if len(base) != 20 {
-		t.Fatalf("皇家德州牌堆应为 20 张，实际 %d 张", len(base))
+	if len(base) != 36 {
+		t.Fatalf("皇家德州牌堆应为 36 张，实际 %d 张", len(base))
 	}
 	count := map[int]int{}
 	for _, card := range base {
 		switch card.Key {
-		case 1, 10, 11, 12, 13: // A, 10, J, Q, K
+		case 1: // A
+		case 6, 7, 8, 9, 10, 11, 12, 13: // 6~K
 		default:
 			t.Fatalf("出现非法牌面 Key=%d (%s)", card.Key, card.Desc)
 		}
 		count[card.Key]++
 	}
-	for _, key := range []int{1, 10, 11, 12, 13} {
+	for _, key := range []int{1, 6, 7, 8, 9, 10, 11, 12, 13} {
 		if count[key] != 4 {
 			t.Fatalf("Key=%d 应有 4 种花色，实际 %d 张", key, count[key])
 		}

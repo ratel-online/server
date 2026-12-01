@@ -40,7 +40,7 @@ func preFlopRound(game *database.Texas) error {
 
 		buf := bytes.Buffer{}
 		buf.WriteString(fmt.Sprintf("Game starting!\n"))
-		buf.WriteString(fmt.Sprintf("Royal Texas: only 10/J/Q/K/A, %d points each, BB %d / SB %d, min raise %d\n",
+		buf.WriteString(fmt.Sprintf("Royal Texas: only 6-A, %d points each, BB %d / SB %d, min raise %d\n",
 			consts.RoyalTexasStartAmount, consts.RoyalTexasBigBlind, consts.RoyalTexasSmallBlind, consts.RoyalTexasMinRaise))
 		if game.SBPlayer().ID != player.ID {
 			buf.WriteString(fmt.Sprintf("Your hand: %s\n", texasPlayer.Hand.TexasString()))
