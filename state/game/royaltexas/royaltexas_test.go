@@ -48,7 +48,7 @@ func TestCompetitionRules(t *testing.T) {
 	}
 }
 
-// 确保只用 10/J/Q/K/A 的牌堆仍能正常做 7 张牌型评估（皇家同花顺）。
+// 确保 6~A 牌堆仍能正常做 7 张牌型评估（皇家同花顺）。
 func TestRoyalFlushEvaluation(t *testing.T) {
 	hand := model.Pokers{
 		{Key: 1, Desc: "A", Suit: model.Spade},
@@ -67,5 +67,31 @@ func TestRoyalFlushEvaluation(t *testing.T) {
 	}
 	if faces.Type != model.TexasFacesTypeRoyalFlush {
 		t.Fatalf("应为皇家同花顺，实际 %s", faces.Type)
+	}
+}
+
+// 积分低于最小加注额时该玩家应转为观众。
+func TestMustSitOut(t *testing.T) {
+	if !mustSitOut(consts.RoyalTexasMinRaise - 1) {
+		t.Fatalf("积分 %d 应转为观众", consts.RoyalTexasMinRaise-1)
+	}
+	if mustSitOut(consts.RoyalTexasMinRaise) {
+		t.Fatalf("积分 %d 不应转为观众", consts.RoyalTexasMinRaise)
+	}
+	if mustSitOut(consts.RoyalTexasMinRaise + 1) {
+		t.Fatalf("积分 %d 不应转为观众", consts.RoyalTexasMinRaise+1)
+	}
+}
+
+// 盲注不能超过玩家剩余积分，避免 uint 下溢。
+func TestBlindAmount(t *testing.T) {
+	if got := blindAmount(2000, consts.RoyalTexasBigBlind); got != consts.RoyalTexasBigBlind {
+		t.Fatalf("积分充足时应收满盲注，实际 %d", got)
+	}
+	if got := blindAmount(150, consts.RoyalTexasBigBlind); got != 150 {
+		t.Fatalf("积分不足时应按剩余积分收取，实际 %d", got)
+	}
+	if got := blindAmount(0, consts.RoyalTexasSmallBlind); got != 0 {
+		t.Fatalf("积分为 0 时应收取 0，实际 %d", got)
 	}
 }

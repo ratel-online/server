@@ -92,7 +92,7 @@ type Player struct {
 	state      consts.StateID
 	online     bool
 	runGen     int64     // 状态机代际：顶号后旧状态机据此退出，避免两个协程抢同一个输入
-	baseName   string    // 不含 "#短ID" 后缀的基础名
+	baseName   string    // 净化后的基础名（展示名与之一致）
 	nameKey    string    // 同 IP 同名的排他键
 	lastActive time.Time // 最近一次有输入的时间，用于挂机检测
 	offlineAt  time.Time // 断线时间，用于重连窗口与托管
@@ -206,6 +206,13 @@ func (p *Player) AddPoints(delta int) int {
 	}
 	p.Amount -= uint(pay)
 	return -pay
+}
+
+// ResetPoints 把积分重置为指定值（进房重置等场景）
+func (p *Player) ResetPoints(amount uint) {
+	amountMu.Lock()
+	p.Amount = amount
+	amountMu.Unlock()
 }
 
 func (p *Player) Write(bytes []byte) error {

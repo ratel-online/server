@@ -25,10 +25,10 @@ func royalTexasBase() model.Pokers {
 func checkPlayers(room *database.Room) error {
 	n := len(database.RoomPlayers(room.ID))
 	if n < 2 {
-		return fmt.Errorf("皇家德州至少需要 2 名玩家，当前 %d 人", n)
+		return consts.NewErr(1, false, fmt.Sprintf("皇家德州至少需要 2 名玩家，当前 %d 人", n))
 	}
 	if n > consts.RoyalTexasMaxPlayers {
-		return fmt.Errorf("皇家德州最多支持 %d 名玩家，当前 %d 人", consts.RoyalTexasMaxPlayers, n)
+		return consts.NewErr(1, false, fmt.Sprintf("皇家德州最多支持 %d 名玩家，当前 %d 人", consts.RoyalTexasMaxPlayers, n))
 	}
 	return nil
 }
@@ -41,6 +41,7 @@ func Init(room *database.Room) (database.RoomGame, error) {
 }
 
 func createGame(room *database.Room) (database.RoomGame, error) {
+	demoteLowBalancePlayers(room)
 	if err := checkPlayers(room); err != nil {
 		return nil, err
 	}
@@ -53,8 +54,6 @@ func createGame(room *database.Room) (database.RoomGame, error) {
 	players := make([]*database.TexasPlayer, 0, len(roomPlayers))
 	for playerId := range roomPlayers {
 		player := database.GetPlayer(playerId)
-		// 比赛服：每局统一从 2000 积分开始
-		player.Amount = consts.RoyalTexasStartAmount
 		players = append(players, &database.TexasPlayer{
 			ID:    playerId,
 			Name:  player.Name,
@@ -77,6 +76,7 @@ func createGame(room *database.Room) (database.RoomGame, error) {
 }
 
 func resetGame(room *database.Room) (database.RoomGame, error) {
+	demoteLowBalancePlayers(room)
 	if err := checkPlayers(room); err != nil {
 		return nil, err
 	}
@@ -94,9 +94,7 @@ func resetGame(room *database.Room) (database.RoomGame, error) {
 	roomPlayers := database.RoomPlayers(room.ID)
 	players := make([]*database.TexasPlayer, 0, len(roomPlayers))
 	for playerId := range roomPlayers {
-		// 比赛服：每局统一从 2000 积分开始
 		player := database.GetPlayer(playerId)
-		player.Amount = consts.RoyalTexasStartAmount
 		if texasPlayer, ok := texasPlayers[playerId]; ok {
 			texasPlayer.Reset()
 			texasPlayer.Hand = base[index*2 : (index+1)*2]
@@ -130,4 +128,24 @@ func nextPlayer(current *database.Player, game *database.Texas, state int) error
 		next.State <- state
 	}
 	return nil
+}
+
+// demoteLowBalancePlayers 把剩余积分低于最小加注额的玩家转为观众。
+// 每局开始时执行；调用方（startGame）已持有房间锁，所以这里调用加锁版本的数据库接口。
+func demoteLowBalancePlayers(room *database.Room) {
+	for playerId := range database.RoomPlayers(room.ID) {
+		player := database.GetPlayer(playerId)
+		if player == nil || !mustSitOut(player.Points()) {
+			continue
+		}
+		database.MoveToSpectatorLocked(room, playerId)
+		_ = player.WriteString(fmt.Sprintf(
+			"Your points %d are lower than the minimum raise %d, you become a spectator. Leave and rejoin the room to reset your points to %d.\n",
+			player.Points(), consts.RoyalTexasMinRaise, consts.RoyalTexasStartAmount))
+	}
+}
+
+// mustSitOut 判断积分是否低于参与本局所需的最低额度。
+func mustSitOut(points int) bool {
+	return points < consts.RoyalTexasMinRaise
 }

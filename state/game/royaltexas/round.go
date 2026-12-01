@@ -10,6 +10,29 @@ import (
 	"github.com/ratel-online/server/database"
 )
 
+// blindAmount 返回实际可收取的盲注（筹码不足时按剩余筹码）。
+func blindAmount(balance, blind uint) uint {
+	if balance < blind {
+		return balance
+	}
+	return blind
+}
+
+// postBlind 收取盲注：直接扣筹码而不改动 MaxBetPlayer（保留大盲的最后行动权），
+// 同时把实际收取的筹码计入底池，避免盲注从牌桌上消失。
+func postBlind(game *database.Texas, player *database.TexasPlayer, blind uint) {
+	amount := blindAmount(player.Amount(), blind)
+	if amount == 0 {
+		return
+	}
+	player.Bet(amount)
+	game.Pot += amount
+	if player.Amount() == 0 {
+		player.AllIn = true
+		game.AllIn++
+	}
+}
+
 func nextRound(game *database.Texas) error {
 	switch game.Round {
 	case "start":
@@ -30,9 +53,9 @@ func nextRound(game *database.Texas) error {
 func preFlopRound(game *database.Texas) error {
 	game.Round = "per-flop"
 
-	// 比赛服按盲注收筹码，底池只由实际下注构成（不额外注入筹码）
-	game.BBPlayer().Bet(consts.RoyalTexasBigBlind)
-	game.SBPlayer().Bet(consts.RoyalTexasSmallBlind)
+	// 比赛服按盲注收筹码：筹码不足时按剩余筹码全下，实际收取的盲注计入底池
+	postBlind(game, game.BBPlayer(), consts.RoyalTexasBigBlind)
+	postBlind(game, game.SBPlayer(), consts.RoyalTexasSmallBlind)
 
 	for id := range database.RoomPlayers(game.Room.ID) {
 		player := database.GetPlayer(id)
@@ -40,8 +63,8 @@ func preFlopRound(game *database.Texas) error {
 
 		buf := bytes.Buffer{}
 		buf.WriteString(fmt.Sprintf("Game starting!\n"))
-		buf.WriteString(fmt.Sprintf("Royal Texas: only 6-A, %d points each, BB %d / SB %d, min raise %d\n",
-			consts.RoyalTexasStartAmount, consts.RoyalTexasBigBlind, consts.RoyalTexasSmallBlind, consts.RoyalTexasMinRaise))
+		buf.WriteString(fmt.Sprintf("Royal Texas: only 6-A, BB %d / SB %d, min raise %d\n",
+			consts.RoyalTexasBigBlind, consts.RoyalTexasSmallBlind, consts.RoyalTexasMinRaise))
 		if game.SBPlayer().ID != player.ID {
 			buf.WriteString(fmt.Sprintf("Your hand: %s\n", texasPlayer.Hand.TexasString()))
 		}
@@ -157,6 +180,14 @@ func settlementRound(game *database.Texas) error {
 	}
 	buf.WriteString(fmt.Sprintf("Please room owner %s to start a new game\n", database.GetPlayer(game.Room.Creator).Name))
 	database.Broadcast(game.Room.ID, buf.String())
+
+	// 结算后积分低于最小加注额的玩家直接转为观众（房间人数随之减少）
+	for _, player := range game.Players {
+		if !mustSitOut(int(player.Amount())) {
+			continue
+		}
+		database.MoveToSpectator(game.Room.ID, player.ID)
+	}
 
 	room := game.Room
 	room.State = consts.RoomStateWaiting

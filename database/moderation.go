@@ -91,24 +91,10 @@ func sanitizeName(raw string) string {
 	return name
 }
 
-// shortID 把玩家 ID 转成 4 位短标识，用于名字后缀。
-func shortID(id int64) string {
-	const alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
-	if id < 0 {
-		id = -id
-	}
-	b := [4]byte{'0', '0', '0', '0'}
-	for i := 3; i >= 0 && id > 0; i-- {
-		b[i] = alphabet[id%36]
-		id /= 36
-	}
-	return string(b[:])
-}
-
-// assignName 为新玩家登记名字：展示名为 "基础名#短ID"。
+// assignName 为新玩家登记名字：展示名与基础名一致，不再追加短 ID 后缀。
 // 同一 IP 下已有同名在线玩家时返回错误（是否顶号由 claimIdentity 决定）。
 func assignName(p *Player, raw string) error {
-	// 先过一遍脏词替换，再净化，保证名字里的 '#' 只可能由服务端追加
+	// 先过一遍脏词替换，再净化，保证名字里不会夹带 '#' 等控制字符
 	base := sanitizeName(coreStrings.Desensitize(raw))
 	return registerName(p, base, nameKey(p.IP, base))
 }
@@ -124,7 +110,7 @@ func registerName(p *Player, base, key string) error {
 	ipNameIndex[key] = p
 	p.baseName = base
 	p.nameKey = key
-	p.Name = base + "#" + shortID(p.ID)
+	p.Name = base
 	return nil
 }
 
@@ -188,7 +174,7 @@ func claimIdentity(conn *network.Conn, raw string) (p *Player, cs *ConnState, to
 		}
 		if p.baseName == "" {
 			p.baseName = base
-			p.Name = base + "#" + shortID(p.ID)
+			p.Name = base
 		}
 		cs = p.BindConn(conn)
 		nameMu.Lock()

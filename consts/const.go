@@ -65,7 +65,7 @@ const (
 	GameTypeRoyalTexas = 10
 
 	// 皇家德州比赛服规则
-	RoyalTexasStartAmount = 2000 // 每人起始积分
+	RoyalTexasStartAmount = 2000 // 进入房间时重置的初始积分（局间不再重置）
 	RoyalTexasBigBlind    = 200  // 大盲
 	RoyalTexasSmallBlind  = 100  // 小盲
 	RoyalTexasMinRaise    = 100  // 每次最小加注额（在跟注所需筹码之外再加）
