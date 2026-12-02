@@ -54,7 +54,7 @@ var roomPropsSetter = map[string]func(r *Room, v string){
 			return
 		}
 		if r.Type == consts.GameTypeRoyalTexas {
-			// 皇家德州牌堆只有 20 张，人数超过 6 会在发公共牌时越界
+			// 皇家德州人数上限 6 人，超出范围时回落到上限
 			if n < 2 || n > consts.RoyalTexasMaxPlayers {
 				n = consts.RoyalTexasMaxPlayers
 			}
@@ -169,7 +169,7 @@ func CreateRoom(creator int64, t int) *Room {
 		room.UndercoverNum = 1
 		room.BlankWordMode = false
 	case consts.GameTypeRoyalTexas:
-		// 20 张牌（10/J/Q/K/A），最多 6 人：2 底牌 × 6 + 3 烧牌 + 5 公共牌
+		// 36 张牌（6~A），默认 6 人：6 人共需 2×6 + 3 烧牌 + 5 公共牌 = 20 张
 		room.MaxPlayers = consts.RoyalTexasMaxPlayers
 		room.EnableLandlord = false
 	}
@@ -339,6 +339,11 @@ func JoinRoom(roomId, playerId int64) error {
 
 	room.ActiveTime = time.Now()
 
+	// 比赛服：每次进房重置积分。局间不再重置，输光后离房重进即可回满。
+	if room.Type == consts.GameTypeRoyalTexas {
+		player.ResetPoints(consts.RoyalTexasStartAmount)
+	}
+
 	//房间人数及状态检查
 	if room.Players >= room.MaxPlayers || room.State == consts.RoomStateRunning {
 		getRoomSpectators(roomId).Add(playerId)
@@ -409,6 +414,41 @@ func backfill(room *Room) *Player {
 	}
 	SyncReady(room)
 	return player
+}
+
+// MoveToSpectator 把座位上的玩家转为旁观者（如积分不足时），内部加房间锁。
+func MoveToSpectator(roomId, playerId int64) {
+	room := getRoom(roomId)
+	if room == nil {
+		return
+	}
+	room.Lock()
+	defer room.Unlock()
+	MoveToSpectatorLocked(room, playerId)
+}
+
+// MoveToSpectatorLocked 把座位上的玩家转为旁观者（如积分不足时）。
+// 调用方必须持有房间锁（startGame 调用游戏 Init 时已持有）。
+func MoveToSpectatorLocked(room *Room, playerId int64) {
+	if room == nil {
+		return
+	}
+	playersIds := getRoomPlayers(room.ID)
+	if playersIds == nil || !playersIds.Has(playerId) {
+		return
+	}
+	playersIds.Del(playerId)
+	if room.Players > 0 {
+		room.Players--
+	}
+	if spectatorsIds := getRoomSpectators(room.ID); spectatorsIds != nil {
+		spectatorsIds.Add(playerId)
+	}
+	if p := getPlayer(playerId); p != nil {
+		p.SetRole(RoleSpectator)
+	}
+	delete(room.Ready, playerId)
+	SyncReady(room)
 }
 
 func Kicking(roomId, playerId int64) {

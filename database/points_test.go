@@ -27,3 +27,17 @@ func TestPlayerAddPoints(t *testing.T) {
 		t.Fatalf("expect 0, got %d", p.Points())
 	}
 }
+
+func TestPlayerResetPoints(t *testing.T) {
+	p := &Player{Amount: 50}
+
+	p.ResetPoints(2000)
+	if p.Points() != 2000 {
+		t.Fatalf("expect 2000, got %d", p.Points())
+	}
+
+	p.ResetPoints(0)
+	if p.Points() != 0 {
+		t.Fatalf("expect 0, got %d", p.Points())
+	}
+}

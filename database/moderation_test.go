@@ -28,7 +28,7 @@ func TestSanitizeName(t *testing.T) {
 	}
 }
 
-// TestAssignNameNoSuffix 同名不再加编号，靠 "#短ID" 区分
+// TestAssignNameNoSuffix 同名不再加编号后缀，展示名就是基础名
 func TestAssignNameNoSuffix(t *testing.T) {
 	p1 := &Player{ID: 7, IP: "1.1.1.1", online: true}
 	p2 := &Player{ID: 8, IP: "2.2.2.2", online: true}
@@ -39,14 +39,8 @@ func TestAssignNameNoSuffix(t *testing.T) {
 		t.Fatalf("不同 IP 同名应允许: %v", err)
 	}
 
-	if want := "张三#" + shortID(7); p1.Name != want {
-		t.Fatalf("p1.Name = %q, want %q", p1.Name, want)
-	}
-	if want := "张三#" + shortID(8); p2.Name != want {
-		t.Fatalf("p2.Name = %q, want %q", p2.Name, want)
-	}
-	if p1.Name == p2.Name {
-		t.Fatalf("两个玩家的展示名相同: %q", p1.Name)
+	if p1.Name != "张三" || p2.Name != "张三" {
+		t.Fatalf("展示名应不带后缀: %q / %q", p1.Name, p2.Name)
 	}
 	if p1.BaseName() != "张三" || p2.BaseName() != "张三" {
 		t.Fatalf("基础名不应带编号: %q / %q", p1.BaseName(), p2.BaseName())
@@ -84,7 +78,7 @@ func TestSameIPSameNameIsTakeoverTarget(t *testing.T) {
 	if err := assignName(rejoin, "老王"); err != nil {
 		t.Fatalf("离线后同名应可重新登记: %v", err)
 	}
-	if rejoin.Name == old.Name {
+	if rejoin.ID == old.ID {
 		t.Fatalf("离线重进应分配新 ID: %q", rejoin.Name)
 	}
 }

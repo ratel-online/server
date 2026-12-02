@@ -119,6 +119,11 @@ func (s *waiting) waitingForStart(player *database.Player, room *database.Room) 
 					_ = player.WriteError(err)
 					continue
 				}
+				// 开局时可能因积分不足被转为观众，这种情况留在大厅
+				if !player.Role.Seated() {
+					access = false
+					continue
+				}
 				access = true
 				break
 			}
@@ -172,6 +177,11 @@ func (s *waiting) waitingForStart(player *database.Player, room *database.Room) 
 				return access, cmdErr
 			}
 			if ok {
+				// 开局时可能因积分不足被转为观众，这种情况留在大厅
+				if !player.Role.Seated() {
+					access = false
+					continue
+				}
 				access = true
 				break
 			}
@@ -217,11 +227,13 @@ func (s *waiting) ownerCommand(player *database.Player, room *database.Room, seg
 			return true, false, nil
 		}
 		if info.Type == consts.GameTypeRoyalTexas && info.Players > consts.RoyalTexasMaxPlayers {
-			_ = player.WriteString(fmt.Sprintf("皇家德州最多 %d 名玩家（只用 10/J/Q/K/A 共 20 张牌）\n", consts.RoyalTexasMaxPlayers))
+			_ = player.WriteString(fmt.Sprintf("皇家德州最多 %d 名玩家（只用 6~A 共 36 张牌）\n", consts.RoyalTexasMaxPlayers))
 			return true, false, nil
 		}
 		if err = startGame(player, room); err != nil {
-			return true, false, err
+			// 开局失败（人数不足等）不应终止状态机，提示后继续等待
+			_ = player.WriteError(err)
+			return true, false, nil
 		}
 		return true, true, nil
 
@@ -316,7 +328,7 @@ func startGame(player *database.Player, room *database.Room) (err error) {
 		room.Game, err = royaltexas.Init(room)
 	}
 	if err != nil {
-		_ = player.WriteError(err)
+		// 失败提示由调用方输出，避免重复写错误
 		return err
 	}
 	room.State = consts.RoomStateRunning
@@ -377,8 +389,6 @@ func viewRoomPlayers(room *database.Room, currPlayer *database.Player) {
 	case consts.GameTypeRoyalTexas:
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "pn:", info.MaxPlayers))
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "ip:", sprintPropsState(info.EnableShowIP)))
-		buf.WriteString(fmt.Sprintf("rule: 2000 points, BB %d / SB %d, min raise %d, only 10/J/Q/K/A\n",
-			consts.RoyalTexasBigBlind, consts.RoyalTexasSmallBlind, consts.RoyalTexasMinRaise))
 	default:
 		buf.WriteString(fmt.Sprintf("%-5s%-5v\n", "lz:", sprintPropsState(info.EnableLaiZi)))
 		buf.WriteString(fmt.Sprintf("%-5s%-5v, %-5s%-5v\n", "ds:", sprintPropsState(info.EnableDontShuffle), "sk:", sprintPropsState(info.EnableSkill)))
